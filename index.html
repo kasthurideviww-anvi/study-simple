@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Easy Study Plan — AI Study Material Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    /* ============================================================
+       RESET & ROOT VARIABLES
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-deep:     #07060F;
+      --glass:       rgba(255,255,255,0.06);
+      --glass-hover: rgba(255,255,255,0.10);
+      --glass-border:rgba(255,255,255,0.12);
+      --glass-border-h: rgba(255,255,255,0.25);
+      --text:        #F1F0FF;
+      --text2:       rgba(241,240,255,0.65);
+      --text3:       rgba(241,240,255,0.35);
+      --grad-btn:    linear-gradient(135deg, #7C3AED 0%, #4F46E5 50%, #0EA5E9 100%);
+      --grad-text:   linear-gradient(135deg, #A78BFA, #60A5FA, #F472B6);
+      --glow-p:      0 0 50px rgba(124,58,237,0.4);
+      --radius:      16px;
+      --radius-lg:   24px;
+      --radius-xl:   32px;
+      --font-h:      'Space Grotesk', sans-serif;
+      --font-b:      'Plus Jakarta Sans', sans-serif;
+      --tr:          0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-b);
+      background: var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    /* ============================================================
+       ANIMATED ORB BACKGROUND
+    ============================================================ */
+    #bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5; }
+    .o1 { width:620px; height:620px; background:radial-gradient(circle,#7C3AED,transparent 70%); top:-180px; left:-120px; animation: of1 14s ease-in-out infinite alternate; }
+    .o2 { width:520px; height:520px; background:radial-gradient(circle,#4F46E5,transparent 70%); top:15%; right:-120px; animation: of2 11s ease-in-out infinite alternate; }
+    .o3 { width:460px; height:460px; background:radial-gradient(circle,#EC4899,transparent 70%); bottom:-120px; left:28%; animation: of3 13s ease-in-out infinite alternate; }
+    .o4 { width:360px; height:360px; background:radial-gradient(circle,#0EA5E9,transparent 70%); bottom:15%; right:8%; animation: of4 9s ease-in-out infinite alternate; }
+    @keyframes of1 { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(50px,-40px) scale(1.1)} }
+    @keyframes of2 { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(-40px,30px) scale(1.08)} }
+    @keyframes of3 { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(30px,20px) scale(1.06)} }
+    @keyframes of4 { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(-30px,-20px) scale(1.1)} }
+
+    /* ============================================================
+       APP WRAPPER
+    ============================================================ */
+    #app { position: relative; z-index: 1; }
+
+    /* ============================================================
+       SECTION TRANSITIONS
+    ============================================================ */
+    .section { display: none; }
+    .section.active { display: block; animation: si 0.45s cubic-bezier(0.16,1,0.3,1) both; }
+    @keyframes si { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:none} }
+
+    /* ============================================================
+       TOPBAR
+    ============================================================ */
+    #topbar {
+      display: none; position: sticky; top: 0; z-index: 200;
+      background: rgba(7,6,15,0.75); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    #topbar.visible { display: block; }
+    .tb-inner { display:flex; align-items:center; justify-content:space-between; padding:14px 28px; max-width:1200px; margin:0 auto; }
+    .tb-logo { font-family:var(--font-h); font-weight:700; font-size:20px; cursor:pointer; background:var(--grad-text); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .tb-nav { display:flex; gap:6px; }
+    .tb-nav button { background:transparent; border:1px solid transparent; border-radius:10px; padding:8px 18px; font-family:var(--font-b); font-size:14px; font-weight:500; color:var(--text2); cursor:pointer; transition:all var(--tr); }
+    .tb-nav button:hover { background:var(--glass); border-color:var(--glass-border); color:var(--text); }
+    .tb-nav button.active { background:var(--grad-btn); color:#fff; border-color:transparent; box-shadow:var(--glow-p); }
+
+    /* ============================================================
+       LANDING
+    ============================================================ */
+    #landing { min-height:100vh; }
+
+    .l-nav { display:flex; align-items:center; justify-content:space-between; padding:24px 40px; max-width:1200px; margin:0 auto; }
+    .l-logo { font-family:var(--font-h); font-weight:700; font-size:20px; background:var(--grad-text); -webkit-background-clip:text; -webkit-text-fill-color:transparent; cursor:pointer; }
+    .l-nav-btn { background:var(--glass); border:1px solid var(--glass-border); border-radius:10px; padding:9px 20px; font-family:var(--font-b); font-size:14px; font-weight:500; color:var(--text); cursor:pointer; transition:all var(--tr); backdrop-filter:blur(12px); }
+    .l-nav-btn:hover { background:var(--glass-hover); border-color:var(--glass-border-h); transform:translateY(-1px); }
+
+    /* Hero */
+    .hero { padding:60px 40px 40px; max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; }
+
+    /* Eyebrow */
+    .eyebrow { display:inline-flex; align-items:center; gap:8px; background:rgba(124,58,237,0.15); border:1px solid rgba(124,58,237,0.4); border-radius:100px; padding:7px 16px; font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:#A78BFA; margin-bottom:24px; }
+    .edot { width:6px; height:6px; border-radius:50%; background:#A78BFA; animation:edotPulse 2s ease-in-out infinite; }
+    @keyframes edotPulse { 0%,100%{box-shadow:0 0 0 0 rgba(167,139,250,0.6)} 50%{box-shadow:0 0 0 5px rgba(167,139,250,0)} }
+
+    .hero h1 { font-family:var(--font-h); font-size:clamp(44px,5.5vw,78px); font-weight:700; line-height:1.04; letter-spacing:-0.03em; margin-bottom:22px; }
+    .gw { background:var(--grad-text); -webkit-background-clip:text; -webkit-text-fill-color:transparent; display:inline-block; }
+
+    .hero-sub { font-size:17px; color:var(--text2); line-height:1.75; margin-bottom:40px; max-width:460px; }
+
+    .hero-cta { display:flex; gap:14px; flex-wrap:wrap; }
+
+    /* Gradient button */
+    .btn-g { background:var(--grad-btn); color:#fff; border:none; border-radius:14px; padding:15px 32px; font-family:var(--font-b); font-size:15px; font-weight:600; cursor:pointer; transition:all var(--tr); box-shadow:0 4px 24px rgba(124,58,237,0.35); position:relative; overflow:hidden; }
+    .btn-g::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent); opacity:0; transition:opacity var(--tr); }
+    .btn-g:hover { transform:translateY(-2px); box-shadow:0 8px 48px rgba(124,58,237,0.55); }
+    .btn-g:hover::after { opacity:1; }
+    .btn-g:active { transform:scale(0.98); }
+
+    /* Ghost button */
+    .btn-gh { background:var(--glass); color:var(--text); border:1px solid var(--glass-border); border-radius:14px; padding:15px 32px; font-family:var(--font-b); font-size:15px; font-weight:500; cursor:pointer; transition:all var(--tr); backdrop-filter:blur(12px); }
+    .btn-gh:hover { background:var(--glass-hover); border-color:var(--glass-border-h); transform:translateY(-2px); }
+
+    /* Hero preview card */
+    .hero-preview { position:relative; }
+    .prev-card { background:rgba(255,255,255,0.05); backdrop-filter:blur(30px); border:1px solid rgba(255,255,255,0.14); border-radius:var(--radius-xl); padding:28px; box-shadow:0 32px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.09); }
+    .prev-head { display:flex; align-items:center; gap:8px; margin-bottom:20px; }
+    .pdot { width:10px; height:10px; border-radius:50%; }
+    .pr{background:#FF5F57} .py{background:#FFBD2E} .pg{background:#28C840}
+    .prev-lbl { font-family:var(--font-h); font-size:13px; font-weight:600; color:var(--text2); margin-left:6px; }
+    .prev-chip { display:inline-flex; align-items:center; gap:6px; background:rgba(124,58,237,0.2); border:1px solid rgba(124,58,237,0.35); border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; color:#A78BFA; margin-bottom:16px; }
+    .prev-chip::before { content:'●'; font-size:8px; animation:edotPulse 1.5s infinite; }
+    .sk { height:10px; border-radius:6px; background:rgba(255,255,255,0.08); margin:8px 0; animation:shimmer 1.8s ease-in-out infinite; }
+    .sk.w100{width:100%} .sk.w80{width:80%} .sk.w60{width:60%} .sk.w40{width:40%}
+    @keyframes shimmer { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+    .ftag { position:absolute; background:rgba(10,8,24,0.88); backdrop-filter:blur(16px); border:1px solid var(--glass-border); border-radius:14px; padding:10px 16px; font-size:12px; font-weight:600; box-shadow:0 8px 32px rgba(0,0,0,0.4); }
+    .ftag.tl { top:-12px; left:-20px; color:#34D399; border-color:rgba(52,211,153,0.3); }
+    .ftag.br { bottom:4px; right:-18px; color:#60A5FA; border-color:rgba(96,165,250,0.3); }
+
+    /* Stats */
+    .stats-row { max-width:1200px; margin:0 auto; padding:0 40px 48px; display:flex; }
+    .stat { flex:1; padding:24px 0; border-top:1px solid var(--glass-border); }
+    .stat:not(:last-child) { border-right:1px solid var(--glass-border); padding-right:24px; }
+    .stat:not(:first-child) { padding-left:24px; }
+    .stat-n { font-family:var(--font-h); font-size:36px; font-weight:700; background:var(--grad-text); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .stat-l { font-size:13px; color:var(--text3); margin-top:4px; }
+
+    /* Modes section */
+    .modes-sec { max-width:1200px; margin:0 auto; padding:0 40px 100px; }
+    .sec-lbl { text-align:center; font-size:12px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--text3); margin-bottom:14px; }
+    .sec-ttl { text-align:center; font-family:var(--font-h); font-size:clamp(26px,3vw,40px); font-weight:700; letter-spacing:-0.02em; margin-bottom:48px; }
+    .sec-ttl span { background:var(--grad-text); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+    .modes-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; }
+
+    .mcard { background:var(--glass); backdrop-filter:blur(20px); border:1px solid var(--glass-border); border-radius:var(--radius-lg); padding:28px 22px; cursor:pointer; transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1); position:relative; overflow:hidden; }
+    .mcard::before { content:''; position:absolute; inset:0; opacity:0; transition:opacity 0.3s; }
+    .mc-ex::before  { background:radial-gradient(circle at 0 0,rgba(124,58,237,0.2),transparent 65%); }
+    .mc-2m::before  { background:radial-gradient(circle at 0 0,rgba(16,185,129,0.2),transparent 65%); }
+    .mc-5m::before  { background:radial-gradient(circle at 0 0,rgba(14,165,233,0.2),transparent 65%); }
+    .mc-rv::before  { background:radial-gradient(circle at 0 0,rgba(236,72,153,0.2),transparent 65%); }
+    .mc-mq::before  { background:radial-gradient(circle at 0 0,rgba(245,158,11,0.2),transparent 65%); }
+
+    .mcard:hover { transform:translateY(-7px) scale(1.02); border-color:var(--glass-border-h); }
+    .mcard:hover::before { opacity:1; }
+    .mc-ex:hover  { box-shadow:0 20px 60px rgba(124,58,237,0.28); }
+    .mc-2m:hover  { box-shadow:0 20px 60px rgba(16,185,129,0.28); }
+    .mc-5m:hover  { box-shadow:0 20px 60px rgba(14,165,233,0.28); }
+    .mc-rv:hover  { box-shadow:0 20px 60px rgba(236,72,153,0.28); }
+    .mc-mq:hover  { box-shadow:0 20px 60px rgba(245,158,11,0.28); }
+
+    .mi { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:18px; position:relative; z-index:1; }
+    .mc-ex .mi { background:linear-gradient(135deg,rgba(124,58,237,0.3),rgba(79,70,229,0.15)); border:1px solid rgba(124,58,237,0.3); }
+    .mc-2m .mi { background:linear-gradient(135deg,rgba(16,185,129,0.3),rgba(5,150,105,0.15)); border:1px solid rgba(16,185,129,0.3); }
+    .mc-5m .mi { background:linear-gradient(135deg,rgba(14,165,233,0.3),rgba(6,182,212,0.15)); border:1px solid rgba(14,165,233,0.3); }
+    .mc-rv .mi { background:linear-gradient(135deg,rgba(236,72,153,0.3),rgba(139,92,246,0.15)); border:1px solid rgba(236,72,153,0.3); }
+    .mc-mq .mi { background:linear-gradient(135deg,rgba(245,158,11,0.3),rgba(239,68,68,0.15)); border:1px solid rgba(245,158,11,0.3); }
+
+    .mt { font-family:var(--font-h); font-size:16px; font-weight:700; margin-bottom:8px; position:relative; z-index:1; }
+    .md { font-size:13px; color:var(--text2); line-height:1.55; position:relative; z-index:1; }
+    .marr { position:absolute; top:22px; right:22px; font-size:16px; color:var(--text3); opacity:0; transform:translate(-4px,4px); transition:all var(--tr); }
+    .mcard:hover .marr { opacity:1; transform:none; color:var(--text2); }
+
+    /* ============================================================
+       DASHBOARD
+    ============================================================ */
+    #dashboard { min-height:100vh; padding:40px 0 80px; }
+    .dash-hdr { max-width:1200px; margin:0 auto; padding:0 28px 32px; }
+    .dash-hdr h2 { font-family:var(--font-h); font-size:32px; font-weight:700; letter-spacing:-0.02em; }
+    .dash-hdr p { color:var(--text2); font-size:15px; margin-top:6px; }
+
+    .dash-grid { max-width:1200px; margin:0 auto; padding:0 28px; display:grid; grid-template-columns:1fr 320px; gap:20px; }
+    .dash-main { display:flex; flex-direction:column; gap:16px; }
+    .dash-side { display:flex; flex-direction:column; gap:16px; }
+
+    /* Glass card */
+    .gc { background:var(--glass); backdrop-filter:blur(20px); border:1px solid var(--glass-border); border-radius:var(--radius-lg); padding:24px; }
+    .gc-ttl { font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text3); margin-bottom:18px; }
+
+    /* Form */
+    label { display:block; font-size:13px; font-weight:500; color:var(--text2); margin-bottom:7px; }
+    input[type=text], select {
+      width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); border-radius:12px;
+      padding:12px 16px; font-family:var(--font-b); font-size:14px; color:var(--text);
+      outline:none; transition:all var(--tr); appearance:none; -webkit-appearance:none;
+    }
+    input[type=text]::placeholder { color:var(--text3); }
+    input[type=text]:focus, select:focus { border-color:rgba(124,58,237,0.6); background:rgba(124,58,237,0.06); box-shadow:0 0 0 3px rgba(124,58,237,0.12); }
+    select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(241,240,255,0.4)' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; cursor:pointer; }
+    select option { background:#1A1730; color:var(--text); }
+
+    .frow { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .fg { margin-bottom:16px; }
+    .fg:last-child { margin-bottom:0; }
+
+    .sw { position:relative; }
+    .sw input { padding-left:44px; font-size:15px; padding-top:14px; padding-bottom:14px; }
+    .si { position:absolute; left:15px; top:50%; transform:translateY(-50%); font-size:17px; pointer-events:none; opacity:0.5; }
+
+    /* Action buttons */
+    .act-bar { display:flex; gap:10px; margin-top:6px; }
+    .btn-gen { flex:2; background:var(--grad-btn); color:#fff; border:none; border-radius:12px; padding:13px 24px; font-family:var(--font-b); font-size:15px; font-weight:600; cursor:pointer; transition:all var(--tr); box-shadow:0 4px 20px rgba(124,58,237,0.3); }
+    .btn-gen:hover { transform:translateY(-2px); box-shadow:0 8px 36px rgba(124,58,237,0.52); }
+    .btn-gen:active { transform:scale(0.98); }
+    .btn-sv { flex:1; background:var(--glass); color:var(--text); border:1px solid var(--glass-border); border-radius:12px; padding:13px 20px; font-family:var(--font-b); font-size:14px; font-weight:500; cursor:pointer; transition:all var(--tr); backdrop-filter:blur(12px); }
+    .btn-sv:hover { background:var(--glass-hover); border-color:var(--glass-border-h); transform:translateY(-1px); }
+
+    /* Progress */
+    .prog-wrap { height:3px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; margin-bottom:18px; display:none; }
+    .prog-fill { height:100%; background:var(--grad-btn); border-radius:3px; width:0; transition:width 0.3s ease; box-shadow:0 0 12px rgba(124,58,237,0.9); }
+
+    /* Validation */
+    .ferr { font-size:12px; color:#F87171; margin-top:6px; display:none; }
+    .ferr.show { display:block; }
+    .inp-err { border-color:rgba(248,113,113,0.5)!important; }
+
+    /* Upload */
+    .upz { border:2px dashed rgba(255,255,255,0.12); border-radius:14px; padding:32px; text-align:center; cursor:pointer; transition:all var(--tr); background:rgba(255,255,255,0.02); }
+    .upz:hover, .upz.dov { border-color:rgba(124,58,237,0.5); background:rgba(124,58,237,0.06); }
+    .up-icon { font-size:32px; margin-bottom:10px; }
+    .up-txt { font-size:14px; color:var(--text2); font-weight:500; }
+    .up-sub { font-size:12px; color:var(--text3); margin-top:4px; }
+    #fnd { font-size:13px; color:#34D399; margin-top:10px; display:none; }
+
+    /* Quick modes */
+    .qgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .qbtn { background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-radius:10px; padding:12px 8px; text-align:center; cursor:pointer; transition:all var(--tr); font-family:var(--font-b); font-size:12px; color:var(--text2); font-weight:500; }
+    .qbtn:hover { background:var(--glass-hover); border-color:var(--glass-border-h); color:var(--text); transform:translateY(-2px); }
+    .qi { font-size:20px; display:block; margin-bottom:5px; }
+
+    /* Saved items */
+    .svd-list { display:flex; flex-direction:column; gap:8px; }
+    .svd-item { display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-radius:10px; padding:11px 14px; cursor:pointer; transition:all var(--tr); }
+    .svd-item:hover { background:var(--glass-hover); border-color:var(--glass-border-h); }
+    .svd-t { font-size:13px; font-weight:600; color:var(--text); }
+    .svd-m { font-size:11px; color:var(--text3); margin-top:2px; }
+    .svd-del { background:none; border:none; font-size:13px; color:var(--text3); cursor:pointer; padding:3px 6px; border-radius:6px; transition:all var(--tr); }
+    .svd-del:hover { color:#F87171; background:rgba(248,113,113,0.1); }
+    .empty-s { text-align:center; padding:24px 16px; color:var(--text3); font-size:13px; }
+    .empty-i { font-size:26px; margin-bottom:8px; opacity:0.6; }
+
+    /* ============================================================
+       OUTPUT
+    ============================================================ */
+    #output { min-height:100vh; padding:40px 0 80px; }
+
+    .out-hdr { max-width:1200px; margin:0 auto; padding:0 28px 28px; display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .out-hdr h2 { font-family:var(--font-h); font-size:30px; font-weight:700; letter-spacing:-0.02em; }
+    .tbdg { display:inline-flex; align-items:center; gap:6px; background:rgba(124,58,237,0.2); border:1px solid rgba(124,58,237,0.35); border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; color:#A78BFA; margin-top:6px; }
+    .ometa { font-size:13px; color:var(--text3); margin-top:5px; }
+    .oact { display:flex; gap:8px; flex-wrap:wrap; }
+
+    .ibtn { display:flex; align-items:center; gap:6px; background:var(--glass); border:1px solid var(--glass-border); border-radius:10px; padding:9px 16px; font-family:var(--font-b); font-size:13px; font-weight:500; color:var(--text2); cursor:pointer; transition:all var(--tr); backdrop-filter:blur(12px); }
+    .ibtn:hover { background:var(--glass-hover); border-color:var(--glass-border-h); color:var(--text); transform:translateY(-1px); }
+
+    .out-body { max-width:1200px; margin:0 auto; padding:0 28px; }
+
+    .tabs { display:flex; gap:4px; margin-bottom:20px; background:var(--glass); border:1px solid var(--glass-border); border-radius:14px; padding:5px; width:fit-content; backdrop-filter:blur(16px); }
+    .tabbt { padding:9px 22px; border:none; background:none; border-radius:10px; font-family:var(--font-b); font-size:14px; font-weight:600; color:var(--text3); cursor:pointer; transition:all var(--tr); }
+    .tabbt.active { background:var(--grad-btn); color:#fff; box-shadow:0 4px 18px rgba(124,58,237,0.42); }
+    .tabbt:hover:not(.active) { color:var(--text); background:var(--glass-hover); }
+
+    .tabp { display:none; }
+    .tabp.active { display:block; animation:si 0.2s ease both; }
+
+    .cbox { background:var(--glass); backdrop-filter:blur(20px); border:1px solid var(--glass-border); border-radius:var(--radius-lg); padding:32px; min-height:300px; }
+
+    /* Output content */
+    .oc h3 { font-family:var(--font-h); font-size:17px; font-weight:700; margin:24px 0 12px; color:var(--text); }
+    .oc h3:first-child { margin-top:0; }
+    .oc p { font-size:14px; line-height:1.8; color:var(--text2); margin-bottom:12px; }
+    .oc ul { padding-left:22px; margin-bottom:14px; }
+    .oc li { font-size:14px; color:var(--text2); margin-bottom:8px; line-height:1.65; }
+    .oc strong { color:var(--text); font-weight:600; }
+
+    .qcard { background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-radius:12px; padding:18px 22px; margin-bottom:10px; transition:all var(--tr); }
+    .qcard:hover { border-color:rgba(124,58,237,0.3); background:rgba(124,58,237,0.05); }
+    .qnum { font-size:10px; font-weight:700; color:var(--text3); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:7px; }
+    .qtxt { font-size:14px; color:var(--text); line-height:1.6; }
+    .qmark { display:inline-block; background:rgba(124,58,237,0.2); border:1px solid rgba(124,58,237,0.3); color:#A78BFA; border-radius:6px; padding:3px 10px; font-size:11px; font-weight:600; margin-top:10px; }
+
+    .acard { background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-left:3px solid #7C3AED; border-radius:12px; padding:18px 22px; margin-bottom:10px; }
+    .aq { font-size:11px; font-weight:700; color:#A78BFA; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:10px; }
+    .at { font-size:14px; color:var(--text2); line-height:1.75; }
+
+    .mcq-c { background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); border-radius:14px; padding:22px; margin-bottom:14px; }
+    .mcq-q { font-size:15px; font-weight:600; color:var(--text); margin-bottom:16px; line-height:1.5; }
+    .mcq-opts { display:flex; flex-direction:column; gap:8px; }
+    .mcq-o { display:flex; align-items:center; gap:12px; padding:11px 16px; border-radius:10px; border:1px solid var(--glass-border); cursor:pointer; transition:all var(--tr); font-size:13px; color:var(--text2); background:rgba(255,255,255,0.03); }
+    .mcq-o:hover { border-color:rgba(124,58,237,0.4); background:rgba(124,58,237,0.08); color:var(--text); }
+    .mcq-o.cor { background:rgba(16,185,129,0.12); border-color:rgba(16,185,129,0.4); color:#34D399; }
+    .mcq-o.wrg { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.3); color:#F87171; }
+    .oc-btn { width:22px; height:22px; border-radius:50%; border:1.5px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+
+    /* Toast */
+    #toast { position:fixed; bottom:28px; left:50%; z-index:999; transform:translateX(-50%) translateY(16px); background:rgba(10,8,24,0.96); backdrop-filter:blur(20px); border:1px solid var(--glass-border-h); color:var(--text); padding:12px 24px; border-radius:100px; font-size:13px; font-weight:600; opacity:0; transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1); pointer-events:none; white-space:nowrap; box-shadow:0 8px 32px rgba(0,0,0,0.5); }
+    #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width:860px) {
+      .hero { grid-template-columns:1fr; padding:40px 24px 24px; gap:40px; }
+      .l-nav { padding:20px 24px; }
+      .stats-row { padding:0 24px 36px; flex-wrap:wrap; }
+      .stat { flex:0 0 50%; }
+      .stat:nth-child(even) { border-right:none!important; }
+      .stat:nth-child(n+3) { border-top:1px solid var(--glass-border); }
+      .modes-sec { padding:0 24px 60px; }
+      .dash-grid { grid-template-columns:1fr; }
+      .ftag { display:none; }
+    }
+    @media (max-width:540px) {
+      .frow { grid-template-columns:1fr; }
+      .tabs { width:100%; }
+      .tabbt { flex:1; padding:9px 10px; font-size:13px; }
+      .act-bar { flex-direction:column; }
+      .btn-gen, .btn-sv { flex:none; width:100%; }
+      .hero h1 { font-size:40px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ANIMATED BACKGROUND -->
+<div id="bg" aria-hidden="true">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="orb o4"></div>
+</div>
+
+<!-- TOPBAR -->
+<nav id="topbar">
+  <div class="tb-inner">
+    <div class="tb-logo" onclick="navigate('landing')">Easy Study ✦</div>
+    <div class="tb-nav">
+      <button id="nav-dashboard" onclick="navigate('dashboard')">Dashboard</button>
+      <button id="nav-output" onclick="navigate('output')">Output</button>
+    </div>
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<div id="app">
+
+<!-- ============================================================
+     LANDING
+============================================================ -->
+<section id="landing" class="section active">
+
+  <nav class="l-nav">
+    <div class="l-logo">Easy Study ✦</div>
+    <button class="l-nav-btn" onclick="navigate('dashboard')">Open App →</button>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow"><span class="edot"></span>AI-Powered · Instant · Smart</div>
+      <h1>Study <span class="gw">Smarter.</span><br>Score <span class="gw">Higher.</span></h1>
+      <p class="hero-sub">Generate exam-ready notes, 2-mark &amp; 5-mark Q&amp;A, revision sheets, and MCQ practice for any topic — in seconds.</p>
+      <div class="hero-cta">
+        <button class="btn-g" onclick="navigate('dashboard')">⚡ Start Generating</button>
+        <button class="btn-gh" onclick="scrollToModes()">Explore Modes</button>
+      </div>
+    </div>
+    <div class="hero-preview">
+      <div class="ftag tl">✓ AI Generated</div>
+      <div class="prev-card">
+        <div class="prev-head">
+          <div class="pdot pr"></div><div class="pdot py"></div><div class="pdot pg"></div>
+          <div class="prev-lbl">📘 Photosynthesis — Exam Notes</div>
+        </div>
+        <div class="prev-chip">⚡ Generating...</div>
+        <div class="sk w100"></div><div class="sk w80"></div><div class="sk w100"></div><div class="sk w60"></div>
+        <div style="margin-top:14px"><div class="sk w100"></div><div class="sk w80"></div><div class="sk w40"></div></div>
+      </div>
+      <div class="ftag br">📋 5 Mark Q&amp;A Ready</div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n">5+</div><div class="stat-l">Study modes</div></div>
+    <div class="stat"><div class="stat-n">2</div><div class="stat-l">Languages</div></div>
+    <div class="stat"><div class="stat-n">∞</div><div class="stat-l">Topics</div></div>
+    <div class="stat"><div class="stat-n">0s</div><div class="stat-l">Setup needed</div></div>
+  </div>
+
+  <div class="modes-sec" id="modes-section">
+    <div class="sec-lbl">Choose your mode</div>
+    <div class="sec-ttl">Everything you need to <span>ace your exam</span></div>
+    <div class="modes-grid">
+      <div class="mcard mc-ex" onclick="openMode('exam')">
+        <div class="mi">📝</div>
+        <div class="mt">Exam Study Plan</div>
+        <div class="md">Full structured notes with key points, definitions, and memory aids.</div>
+        <span class="marr">↗</span>
+      </div>
+      <div class="mcard mc-2m" onclick="openMode('2mark')">
+        <div class="mi">✍️</div>
+        <div class="mt">2 Mark Questions</div>
+        <div class="md">Short-answer questions with crisp, point-form answers for quick revision.</div>
+        <span class="marr">↗</span>
+      </div>
+      <div class="mcard mc-5m" onclick="openMode('5mark')">
+        <div class="mi">📄</div>
+        <div class="mt">5 Mark Questions</div>
+        <div class="md">Detailed essay-type questions with structured model answers.</div>
+        <span class="marr">↗</span>
+      </div>
+      <div class="mcard mc-rv" onclick="openMode('revision')">
+        <div class="mi">🔁</div>
+        <div class="mt">Revision Mode</div>
+        <div class="md">Compact bullet summaries to revise the night before your exam.</div>
+        <span class="marr">↗</span>
+      </div>
+      <div class="mcard mc-mq" onclick="openMode('mcq')">
+        <div class="mi">🎯</div>
+        <div class="mt">MCQ Practice</div>
+        <div class="md">Multiple choice questions with interactive answer reveal for self-testing.</div>
+        <span class="marr">↗</span>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============================================================
+     DASHBOARD
+============================================================ -->
+<section id="dashboard" class="section">
+  <div class="dash-hdr">
+    <h2>Generate Study Material</h2>
+    <p>Enter your topic and choose a mode to get started.</p>
+  </div>
+  <div class="dash-grid">
+    <div class="dash-main">
+      <div class="gc">
+        <div class="gc-ttl">Topic &amp; Mode</div>
+        <div class="fg">
+          <label for="topic-input">What do you want to study?</label>
+          <div class="sw">
+            <span class="si">🔍</span>
+            <input type="text" id="topic-input" placeholder="e.g. Photosynthesis, Newton's Laws, Mughal Empire…"/>
+          </div>
+          <div class="ferr" id="topic-error">Please enter a topic before generating.</div>
+        </div>
+        <div class="frow">
+          <div class="fg">
+            <label for="mode-select">Study Mode</label>
+            <select id="mode-select">
+              <option value="exam">📝 Exam Study Plan</option>
+              <option value="2mark">✍️ 2 Mark Questions</option>
+              <option value="5mark">📄 5 Mark Questions</option>
+              <option value="revision">🔁 Revision Mode</option>
+              <option value="mcq">🎯 MCQ Practice</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label for="lang-select">Language</label>
+            <select id="lang-select">
+              <option value="english">🇬🇧 English</option>
+              <option value="tamil">🇮🇳 Tamil</option>
+            </select>
+          </div>
+        </div>
+        <div class="prog-wrap" id="pw"><div class="prog-fill" id="pf"></div></div>
+        <div class="act-bar">
+          <button class="btn-gen" onclick="generateContent()">⚡ Generate</button>
+          <button class="btn-sv" onclick="saveCurrentTopic()">🔖 Save Topic</button>
+        </div>
+      </div>
+
+      <div class="gc">
+        <div class="gc-ttl">Upload Reference PDF</div>
+        <label for="pdf-upload">
+          <div class="upz" id="upload-area">
+            <div class="up-icon">📁</div>
+            <div class="up-txt">Drop a PDF here or click to browse</div>
+            <div class="up-sub">Supports .pdf files up to 10MB</div>
+          </div>
+        </label>
+        <input type="file" id="pdf-upload" accept=".pdf" style="display:none" onchange="handleFile(event)"/>
+        <div id="fnd"></div>
+      </div>
+    </div>
+
+    <div class="dash-side">
+      <div class="gc">
+        <div class="gc-ttl">Quick Select</div>
+        <div class="qgrid">
+          <button class="qbtn" onclick="quickMode('exam')"><span class="qi">📝</span>Exam Plan</button>
+          <button class="qbtn" onclick="quickMode('2mark')"><span class="qi">✍️</span>2 Marks</button>
+          <button class="qbtn" onclick="quickMode('5mark')"><span class="qi">📄</span>5 Marks</button>
+          <button class="qbtn" onclick="quickMode('revision')"><span class="qi">🔁</span>Revision</button>
+          <button class="qbtn" onclick="quickMode('mcq')"><span class="qi">🎯</span>MCQ</button>
+          <button class="qbtn" onclick="clearAll()"><span class="qi">🗑️</span>Clear</button>
+        </div>
+      </div>
+      <div class="gc">
+        <div class="gc-ttl">Saved Topics</div>
+        <div id="saved-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     OUTPUT
+============================================================ -->
+<section id="output" class="section">
+  <div class="out-hdr">
+    <div>
+      <h2>Study Material</h2>
+      <div id="otb" class="tbdg" style="display:none"></div>
+      <div id="ometa" class="ometa"></div>
+    </div>
+    <div class="oact">
+      <button class="ibtn" onclick="copyContent()">📋 Copy</button>
+      <button class="ibtn" onclick="downloadContent()">⬇️ Download</button>
+      <button class="ibtn" onclick="navigate('dashboard')">← Back</button>
+    </div>
+  </div>
+  <div class="out-body">
+    <div class="tabs">
+      <button class="tabbt active" onclick="switchTab('notes',this)">Notes</button>
+      <button class="tabbt" onclick="switchTab('questions',this)">Questions</button>
+      <button class="tabbt" onclick="switchTab('answers',this)">Answers</button>
+    </div>
+    <div id="tab-notes" class="tabp active"><div class="cbox"><div id="nc" class="oc"></div></div></div>
+    <div id="tab-questions" class="tabp"><div class="cbox"><div id="qc" class="oc"></div></div></div>
+    <div id="tab-answers"   class="tabp"><div class="cbox"><div id="ac" class="oc"></div></div></div>
+  </div>
+</section>
+
+</div><!-- /#app -->
+
+<script>
+/* ============================================================
+   STATE
+============================================================ */
+let gd = { topic:'', mode:'', lang:'', notes:'', questions:[], answers:[] };
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+function navigate(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const tb = document.getElementById('topbar');
+  tb.classList.toggle('visible', id !== 'landing');
+  document.querySelectorAll('.tb-nav button').forEach(b => b.classList.remove('active'));
+  const nb = document.getElementById('nav-' + id);
+  if (nb) nb.classList.add('active');
+  if (id === 'dashboard') renderSaved();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function scrollToModes() { document.getElementById('modes-section').scrollIntoView({ behavior:'smooth' }); }
+function openMode(m) { document.getElementById('mode-select').value = m; navigate('dashboard'); }
+function quickMode(m) { document.getElementById('mode-select').value = m; }
+
+/* ============================================================
+   VALIDATION
+============================================================ */
+function validate() {
+  const v = document.getElementById('topic-input').value.trim();
+  const e = document.getElementById('topic-error');
+  const i = document.getElementById('topic-input');
+  if (!v) { e.classList.add('show'); i.classList.add('inp-err'); i.focus(); return false; }
+  e.classList.remove('show'); i.classList.remove('inp-err'); return true;
+}
+
+/* ============================================================
+   CONTENT DATABASE
+============================================================ */
+const db = {
+  exam: t => ({
+    notes:`<h3>📘 Introduction to ${t}</h3><p>${t} is a foundational concept underpinning many areas of study. A solid grasp of its principles is essential for performing well in exams.</p><h3>🔑 Key Concepts</h3><ul><li><strong>Definition:</strong> ${t} refers to the systematic process by which…</li><li><strong>Classification:</strong> Broadly categorized into three main types based on mechanism.</li><li><strong>Significance:</strong> Plays a crucial role in real-world applications and natural phenomena.</li><li><strong>Historical Context:</strong> First documented and studied in the early 20th century.</li></ul><h3>📌 Points to Remember</h3><ul><li>Always link definitions to examples in long-form answers.</li><li>Draw a labelled diagram wherever applicable — earns extra marks.</li><li>Key terms: <strong>process, mechanism, function, role, significance.</strong></li></ul><h3>🧠 Mnemonic</h3><p>Use <strong>PDFRI</strong> — <em>Process, Definition, Function, Role, Importance</em> — to structure essay answers perfectly.</p>`,
+    questions:[
+      {q:`Define ${t} and state its importance.`,mark:2,num:1},
+      {q:`Explain the mechanism of ${t} with a neat labelled diagram.`,mark:5,num:2},
+      {q:`Differentiate between the two major types of ${t}.`,mark:5,num:3},
+      {q:`State two applications of ${t} in daily life.`,mark:2,num:4},
+      {q:`What are the factors affecting ${t}? Explain briefly.`,mark:5,num:5},
+    ],
+    answers:[
+      {q:`Define ${t}`,a:`${t} is defined as the fundamental process by which… It is significant because it forms the basis of many natural phenomena and has wide-ranging applications in science and technology.`},
+      {q:`Mechanism of ${t}`,a:`The mechanism involves three key stages: (1) Initiation — the process begins when…, (2) Propagation — continued action leads to…, (3) Termination — the cycle concludes when… A labelled diagram should show all input and output pathways clearly.`},
+      {q:`Types of ${t}`,a:`Type I occurs when conditions are X, producing Y. Type II occurs under Z conditions and results in W. The main difference lies in energy requirements and the end products formed.`},
+    ]
+  }),
+  revision: t => ({
+    notes:`<h3>⚡ Quick Revision: ${t}</h3><ul><li>✅ <strong>${t}</strong> = [short definition]</li><li>✅ Key process: Step 1 → Step 2 → Step 3</li><li>✅ Types: Type A (fast), Type B (slow)</li><li>✅ Location/Site: [where it happens]</li><li>✅ Output/Product: [what is produced]</li><li>✅ Significance: [why it matters]</li><li>✅ Related terms: [term1, term2, term3]</li></ul><h3>🔥 Key Equation</h3><p><strong>Reactant + Reactant → Product + By-product</strong></p><h3>🎯 Exam Tips</h3><ul><li>Start every answer with a clear definition.</li><li>Include at least one real-world example.</li><li>Conclude with significance or application.</li></ul>`,
+    questions:[
+      {q:`What is ${t}?`,mark:2,num:1},
+      {q:`List any 3 key features of ${t}.`,mark:2,num:2},
+      {q:`Where does ${t} occur?`,mark:2,num:3},
+      {q:`Name the end products of ${t}.`,mark:2,num:4},
+    ],
+    answers:[
+      {q:`What is ${t}?`,a:`${t} is the process by which… It is essential for… and occurs mainly in…`},
+      {q:`Key features`,a:`1. It requires specific conditions. 2. Produces energy/matter. 3. Is reversible under certain conditions.`},
+    ]
+  }),
+  mcq: t => ({
+    notes:`<h3>🎯 MCQ Practice: ${t}</h3><p>Switch to the <strong>Questions</strong> tab to attempt interactive MCQs. Click an option to reveal the answer instantly.</p>`,
+    questions:[
+      {q:`Which of the following best defines ${t}?`,opts:['A systematic process of energy exchange','A random biological mutation','A chemical compound','A physical property of matter'],ans:0,num:1},
+      {q:`${t} is primarily studied in which field?`,opts:['Astronomy','Biology / Chemistry','Geology','History'],ans:1,num:2},
+      {q:`The primary function of ${t} is to:`,opts:['Produce waste','Store energy','Convert one form of energy to another','Decrease entropy'],ans:2,num:3},
+      {q:`Which condition is NOT required for ${t}?`,opts:['Sunlight','Water','Temperature','Magnetism'],ans:3,num:4},
+      {q:`The end product of ${t} is:`,opts:['Carbon dioxide only','Water only','Glucose and oxygen','Nitrogen'],ans:2,num:5},
+    ],
+    answers:[]
+  }),
+  '2mark': t => ({
+    notes:`<h3>✍️ 2 Mark Guide: ${t}</h3><p>Write short, crisp answers. Cover a definition and one key point — ideally under 40 words.</p><h3>Tips</h3><ul><li>Open directly with the definition — no lengthy intro.</li><li>Include one example or application.</li><li>Two clear sentences per point.</li><li>Avoid unnecessary elaboration.</li></ul>`,
+    questions:[
+      {q:`Define ${t}.`,mark:2,num:1},{q:`Mention two characteristics of ${t}.`,mark:2,num:2},
+      {q:`State the significance of ${t}.`,mark:2,num:3},{q:`Name the types of ${t}.`,mark:2,num:4},
+      {q:`Where is ${t} found or observed?`,mark:2,num:5},{q:`What is the role of ${t} in nature?`,mark:2,num:6},
+    ],
+    answers:[
+      {q:`Define ${t}`,a:`${t} is defined as the process by which… It plays a key role in…`},
+      {q:`Characteristics`,a:`1. ${t} is self-sustaining. 2. It exhibits specific patterns under defined conditions.`},
+      {q:`Significance`,a:`${t} is significant because it underpins natural processes and has direct applications in science and industry.`},
+    ]
+  }),
+  '5mark': t => ({
+    notes:`<h3>📄 5 Mark Guide: ${t}</h3><p>Structure answers in clear paragraphs. Use headings, numbered points, and diagrams for full marks.</p><h3>Answer Structure (IDCS)</h3><ul><li><strong>Introduction:</strong> 1–2 sentences defining the concept.</li><li><strong>Detail:</strong> 3–4 key points with explanation.</li><li><strong>Diagram:</strong> Labelled where applicable (earns 1–2 marks).</li><li><strong>Summary:</strong> Significance or real-world application.</li></ul>`,
+    questions:[
+      {q:`Explain the process of ${t} with a neat labelled diagram.`,mark:5,num:1},
+      {q:`Describe the types of ${t} and their significance.`,mark:5,num:2},
+      {q:`Discuss the factors affecting ${t} and their effects.`,mark:5,num:3},
+      {q:`Compare and contrast Type I and Type II of ${t}.`,mark:5,num:4},
+    ],
+    answers:[
+      {q:`Process of ${t}`,a:`Introduction: ${t} is the fundamental process that… Process: Stage 1 involves… Stage 2 proceeds with… Stage 3 concludes by producing… [Diagram: Draw a neat, labelled diagram] Significance: This process is vital because it…`},
+      {q:`Types of ${t}`,a:`Type I: Occurs under aerobic conditions, produces maximum energy. Type II: Occurs under anaerobic conditions, less efficient. Significance: Both contribute to the overall energy balance of natural systems.`},
+    ]
+  })
+};
+
+/* ============================================================
+   GENERATE
+============================================================ */
+function generateContent() {
+  if (!validate()) return;
+  const topic = document.getElementById('topic-input').value.trim();
+  const mode  = document.getElementById('mode-select').value;
+  const lang  = document.getElementById('lang-select').value;
+  const pw = document.getElementById('pw'), pf = document.getElementById('pf');
+  pw.style.display = 'block'; pf.style.width = '0%';
+  let p = 0;
+  const iv = setInterval(() => { p += Math.random()*20+8; if(p>92)p=92; pf.style.width=p+'%'; }, 160);
+  setTimeout(() => {
+    clearInterval(iv); pf.style.width='100%';
+    setTimeout(() => {
+      pw.style.display='none'; pf.style.width='0%';
+      const fn = db[mode] || db.exam;
+      const c  = fn(topic);
+      gd = { topic, mode, lang, ...c };
+      renderOutput();
+      navigate('output');
+      showToast('✦ Study material generated!');
+    }, 350);
+  }, 1900);
+}
+
+/* ============================================================
+   RENDER OUTPUT
+============================================================ */
+function renderOutput() {
+  const { topic, mode, lang, notes, questions, answers } = gd;
+  const otb = document.getElementById('otb');
+  otb.textContent = '✦ ' + topic; otb.style.display = 'inline-flex';
+  const mm = {exam:'Exam Plan','2mark':'2 Mark Q&A','5mark':'5 Mark Q&A',revision:'Revision',mcq:'MCQ Practice'};
+  document.getElementById('ometa').textContent = `Mode: ${mm[mode]||mode} · Language: ${lang.charAt(0).toUpperCase()+lang.slice(1)}`;
+  document.getElementById('nc').innerHTML = notes || '<p style="color:var(--text3)">No notes generated.</p>';
+
+  const qel = document.getElementById('qc');
+  if (mode === 'mcq' && questions[0]?.opts) {
+    qel.innerHTML = questions.map(q => `
+      <div class="mcq-c">
+        <div class="mcq-q">Q${q.num}. ${q.q}</div>
+        <div class="mcq-opts" data-correct="${q.ans}">
+          ${q.opts.map((o,i)=>`<div class="mcq-o" onclick="revealMCQ(this,${i},${q.ans})"><span class="oc-btn">${String.fromCharCode(65+i)}</span>${o}</div>`).join('')}
+        </div>
+      </div>`).join('');
+  } else {
+    qel.innerHTML = questions.map(q=>`
+      <div class="qcard">
+        <div class="qnum">Question ${q.num}</div>
+        <div class="qtxt">${q.q}</div>
+        ${q.mark?`<span class="qmark">${q.mark} Marks</span>`:''}
+      </div>`).join('') || '<p style="color:var(--text3)">No questions generated.</p>';
+  }
+
+  const ael = document.getElementById('ac');
+  ael.innerHTML = answers.length
+    ? answers.map((a,i)=>`<div class="acard"><div class="aq">Answer ${i+1} — ${a.q}</div><div class="at">${a.a}</div></div>`).join('')
+    : '<p style="color:var(--text3)">Attempt the questions first, then check your answers here.</p>';
+
+  document.querySelectorAll('.tabbt').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tabp').forEach(p=>p.classList.remove('active'));
+  document.querySelector('.tabbt').classList.add('active');
+  document.getElementById('tab-notes').classList.add('active');
+}
+
+function revealMCQ(el, chosen, correct) {
+  const p = el.closest('.mcq-opts');
+  if (p.dataset.answered) return;
+  p.dataset.answered = '1';
+  const opts = p.querySelectorAll('.mcq-o');
+  opts[chosen].classList.add(chosen===correct?'cor':'wrg');
+  if (chosen !== correct) opts[correct].classList.add('cor');
+}
+
+/* ============================================================
+   TABS
+============================================================ */
+function switchTab(n, btn) {
+  document.querySelectorAll('.tabbt').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tabp').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+n).classList.add('active');
+}
+
+/* ============================================================
+   SAVED TOPICS
+============================================================ */
+function saveCurrentTopic() {
+  const t = document.getElementById('topic-input').value.trim();
+  const m = document.getElementById('mode-select').value;
+  if (!t) { showToast('Enter a topic first!'); return; }
+  const s = getSaved();
+  if (s.some(x=>x.topic.toLowerCase()===t.toLowerCase())) { showToast('Already saved!'); return; }
+  s.unshift({ topic:t, mode:m, date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'}) });
+  localStorage.setItem('esp_saved', JSON.stringify(s.slice(0,20)));
+  renderSaved(); showToast('🔖 Topic saved!');
+}
+function getSaved() { try { return JSON.parse(localStorage.getItem('esp_saved'))||[]; } catch { return []; } }
+function renderSaved() {
+  const s = getSaved(), el = document.getElementById('saved-list');
+  if (!s.length) { el.innerHTML='<div class="empty-s"><div class="empty-i">🔖</div>No saved topics yet.</div>'; return; }
+  el.innerHTML = s.map((x,i)=>`
+    <div class="svd-item" onclick="loadSaved(${i})">
+      <div><div class="svd-t">${x.topic}</div><div class="svd-m">${x.mode} · ${x.date}</div></div>
+      <button class="svd-del" onclick="delSaved(event,${i})">✕</button>
+    </div>`).join('');
+}
+function loadSaved(i) { const s=getSaved()[i]; if(!s)return; document.getElementById('topic-input').value=s.topic; document.getElementById('mode-select').value=s.mode; showToast('Topic loaded!'); }
+function delSaved(e,i) { e.stopPropagation(); const s=getSaved(); s.splice(i,1); localStorage.setItem('esp_saved',JSON.stringify(s)); renderSaved(); showToast('Removed!'); }
+function clearAll() { document.getElementById('topic-input').value=''; document.getElementById('mode-select').value='exam'; document.getElementById('lang-select').value='english'; }
+
+/* ============================================================
+   COPY / DOWNLOAD
+============================================================ */
+function plain() {
+  const {topic,mode,notes,questions,answers}=gd;
+  let t=`EASY STUDY PLAN\nTopic: ${topic}\nMode: ${mode}\n\n=== NOTES ===\n`+notes.replace(/<[^>]+>/g,'').replace(/\n\s+\n/g,'\n\n').trim();
+  t+='\n\n=== QUESTIONS ===\n'; questions.forEach(q=>{t+=`Q${q.num}. ${q.q}\n`;});
+  t+='\n=== ANSWERS ===\n'; answers.forEach((a,i)=>{t+=`A${i+1}. ${a.q}\n${a.a}\n\n`;});
+  return t;
+}
+function copyContent() { navigator.clipboard.writeText(plain()).then(()=>showToast('📋 Copied!')).catch(()=>showToast('Copy failed.')); }
+function downloadContent() {
+  const b=new Blob([plain()],{type:'text/plain'}), u=URL.createObjectURL(b), a=document.createElement('a');
+  a.href=u; a.download=`study_${gd.topic.replace(/\s+/g,'_')}.txt`; a.click(); URL.revokeObjectURL(u); showToast('⬇️ Downloaded!');
+}
+
+/* ============================================================
+   FILE UPLOAD
+============================================================ */
+function handleFile(e) {
+  const f=e.target.files[0]; if(!f)return;
+  const d=document.getElementById('fnd');
+  d.textContent=`✓ ${f.name} (${(f.size/1024).toFixed(1)} KB) — attached`; d.style.display='block';
+  showToast('📄 PDF attached!');
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  renderSaved();
+  const area = document.getElementById('upload-area');
+  area.addEventListener('dragover', e=>{e.preventDefault();area.classList.add('dov');});
+  area.addEventListener('dragleave',()=>area.classList.remove('dov'));
+  area.addEventListener('drop', e=>{
+    e.preventDefault(); area.classList.remove('dov');
+    const f=e.dataTransfer.files[0];
+    if(f&&f.type==='application/pdf'){const d=document.getElementById('fnd');d.textContent=`✓ ${f.name} — attached`;d.style.display='block';showToast('📄 PDF dropped!');}
+    else showToast('Please drop a valid PDF.');
+  });
+  document.getElementById('topic-input').addEventListener('keydown',e=>{if(e.key==='Enter')generateContent();});
+});
+</script>
+</body>
+</html>
